@@ -24,21 +24,23 @@ end
 -- [ZENKO LOGIN DEBUG] diagnostik sementara + penangkap error loader
 local function zd(text)
     pcall(function()
-        local f = io.open("/storage/emulated/0/Android/data/com.tencent.ig/files/ZENKO/login_debug.log", "a")
-        if f then
-            f:write(os.date("[%m-%d %H:%M:%S] ") .. tostring(text) .. "\n")
-            f:close()
+        local line = os.date("[%m-%d %H:%M:%S] ") .. tostring(text) .. "\n"
+        for _, path in ipairs({
+            "/storage/emulated/0/AndroidHarnes/LUA/login_debug.log",
+            "/storage/emulated/0/Android/data/com.tencent.ig/files/ZENKO/login_debug.log",
+        }) do
+            pcall(function()
+                local f = io.open(path, "a")
+                if f then f:write(line); f:close() end
+            end)
         end
     end)
 end
 _G.ZD = zd
 zd("chunk_start")
 
-local ZenkoLicenseApi = (function()
--- [ZENKO LOGIN] Resolusi global yang tahan loader. Sebagian loader menjalankan
--- script di environment sendiri, jadi _G/_ENV belum tentu tabel yang sama dengan
--- tempat slua, GameplayData, Client, atau ModuleManager berada. Semua pencarian
--- global di blok license lewat fungsi ini.
+-- [ZENKO LOGIN] Resolusi global yang tahan loader. Wajib di level chunk (bukan di
+-- dalam closure license): dipakai juga oleh ZenkoLoginGate di bawahnya.
 local function glob(key)
     if type(key) ~= 'string' then return nil end
     local tables = {}
@@ -59,8 +61,7 @@ local function glob(key)
     return nil
 end
 
--- [ZENKO LOGIN] Require yang tahan loader: pakai require dari environment mana
--- pun yang tersedia, supaya bootstrap maintenance tidak mati diam-diam.
+-- [ZENKO LOGIN] Require yang tahan loader: pakai require dari environment mana pun.
 local function req(name)
     local fn = glob("require") or require
     if type(fn) ~= "function" then return nil end
@@ -68,6 +69,8 @@ local function req(name)
     if ok then return value end
     return nil
 end
+
+local ZenkoLicenseApi = (function()
 -- ============================================================================
 -- 1. LICENSE CONFIG + CORE
 -- ============================================================================
@@ -1749,7 +1752,7 @@ function ZenkoLoginGate.BootMaintenance()
     local gate = ZenkoLoginGate
     gate.bootTries = (gate.bootTries or 0) + 1
     if gate.bootTries > 2400 then return end
-    pcall(function()
+    local bootOK, bootErr = pcall(function()
         local ticker = req("common.time_ticker")
         zd("boot ticker=" .. tostring(ticker) .. " add="
             .. tostring(ticker and type(ticker.AddTimerOnce))
@@ -1767,6 +1770,7 @@ function ZenkoLoginGate.BootMaintenance()
             zd("boot armed")
         end
     end)
+    if not bootOK then zd("boot error: " .. tostring(bootErr)) end
 end
 
 -- [ZENKO LOGIN] animasi UI: dipanggil timer 30 fps supaya denyut border halus
@@ -1801,7 +1805,7 @@ end
 
 -- [ZENKO LOGIN] Driver cadangan yang TIDAK butuh ticker: boot dipicu saat game
 -- meminta PlayerController, dan game melakukannya sangat sering.
-pcall(function()
+local pcHookOK, pcHookErr = pcall(function()
     if _G.__ZENKO_PCHook then return end
     local data = glob("GameplayData") or package.loaded["GameLua.GameCore.Data.GameplayData"]
     if type(data) ~= "table" or type(data.GetPlayerController) ~= "function" then
@@ -1817,6 +1821,7 @@ pcall(function()
     _G.__ZENKO_PCHook = true
     zd("pc_hook terpasang")
 end)
+if not pcHookOK then zd("pc_hook error: " .. tostring(pcHookErr)) end
 
 -- ============================================================================
 -- [ZENKO LOGIN] SELURUH ISI MOD DITAHAN DI BAWAH INI
