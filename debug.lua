@@ -1739,6 +1739,11 @@ function ZenkoLoginGate.StartMaintenanceLoop()
     return true
 end
 
+function ZenkoLoginGate.TryBoot()
+    if ZenkoLoginGate.armed then return true end
+    return ZenkoLoginGate.StartMaintenanceLoop() == true
+end
+
 -- Bootstrap: coba tiap 0.5 detik sampai PlayerController tersedia (pola BRP.lua).
 function ZenkoLoginGate.BootMaintenance()
     local gate = ZenkoLoginGate
@@ -1746,9 +1751,12 @@ function ZenkoLoginGate.BootMaintenance()
     if gate.bootTries > 2400 then return end
     pcall(function()
         local ticker = req("common.time_ticker")
+        zd("boot ticker=" .. tostring(ticker) .. " add="
+            .. tostring(ticker and type(ticker.AddTimerOnce))
+            .. " require=" .. type(glob("require")))
         if ticker and ticker.AddTimerOnce then
             ticker.AddTimerOnce(0.5, function()
-                if not ZenkoLoginGate.StartMaintenanceLoop() then
+                if not ZenkoLoginGate.TryBoot() then
                     gate.bootLogged = (gate.bootLogged or 0) + 1
                     if gate.bootLogged <= 6 then
                         zd("boot_retry " .. tostring(gate.bootLogged))
@@ -1756,6 +1764,7 @@ function ZenkoLoginGate.BootMaintenance()
                     ZenkoLoginGate.BootMaintenance()
                 end
             end)
+            zd("boot armed")
         end
     end)
 end
@@ -1786,7 +1795,28 @@ do
     zd("active ok=" .. tostring(ok2) .. " err=" .. tostring(err2))
     local ok3, err3 = pcall(ZenkoLoginGate.BootMaintenance)
     zd("boot ok=" .. tostring(ok3) .. " err=" .. tostring(err3))
+    -- kalau controller sudah ada sejak awal, langsung pasang timer
+    zd("tryboot_awal=" .. tostring(pcall(ZenkoLoginGate.TryBoot)))
 end
+
+-- [ZENKO LOGIN] Driver cadangan yang TIDAK butuh ticker: boot dipicu saat game
+-- meminta PlayerController, dan game melakukannya sangat sering.
+pcall(function()
+    if _G.__ZENKO_PCHook then return end
+    local data = glob("GameplayData") or package.loaded["GameLua.GameCore.Data.GameplayData"]
+    if type(data) ~= "table" or type(data.GetPlayerController) ~= "function" then
+        zd("pc_hook skip: GameplayData tidak siap")
+        return
+    end
+    local original = data.GetPlayerController
+    data.GetPlayerController = function(...)
+        local pc = original(...)
+        if ZenkoLoginGate.armed ~= true then pcall(ZenkoLoginGate.TryBoot) end
+        return pc
+    end
+    _G.__ZENKO_PCHook = true
+    zd("pc_hook terpasang")
+end)
 
 -- ============================================================================
 -- [ZENKO LOGIN] SELURUH ISI MOD DITAHAN DI BAWAH INI
