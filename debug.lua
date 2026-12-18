@@ -1936,7 +1936,7 @@ local function InitializeNetworkPacketBlock()
                 ["SwiftHawk"] = 1, ["ClientSwiftHawk"] = 1, ["ClientSwiftHawkWithParams"] = 1,
                 ["SwiftHawkReport"] = 1, ["SwiftHawkData"] = 1,
                 ["AntiCheatReport"] = 1, ["CheatDetection"] = 1, ["ViolationReport"] = 1,
-                ["SecurityViolation"] = 1, ["IntegrityCheck"] = 1, ["SignatureVerify"] = 1,
+                ["SecurityViolation"] = 1, ["IntegrityCheck"] = 1, ["SignatureVerify"] = 1, ["ClientNetContinuousSaturate"] = 1,
             }
             NetUtil.SendPacket = function(packetName, ...)
                 if blocked[packetName] then return nil end
