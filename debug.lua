@@ -2335,7 +2335,7 @@ function Run(beginPlaySelf)
 
     if not M._runInitialized then
         M._runInitialized = true
-            M.OnBypass()
+           -- M.OnBypass()
 
         local skinLoaded = M.LoadSkinData()
         M.LoadVehicleSkins()
@@ -2357,6 +2357,7 @@ function Run(beginPlaySelf)
 
         if localPlayer and ownerObj == localPlayer then
             if not _G.WelcomeShown then M.TryShowWelcome() end
+             M.OnBypass()
             M.StartAdvancedSystems(owner)
             M._tickRunning = true
           else
