@@ -2357,7 +2357,6 @@ function Run(beginPlaySelf)
 
         if localPlayer and ownerObj == localPlayer then
             if not _G.WelcomeShown then M.TryShowWelcome() end
-             M.OnBypass()
             M.StartAdvancedSystems(owner)
             M._tickRunning = true
           else
@@ -2397,6 +2396,7 @@ function M.WatchPlayerSpawn()
                 M._lastOwner = char
                 M._tickRunning = false
                 pcall(Run, char)
+                   M.OnBypass()
                 M.WriteLog("[Zenko] Player spawn terdeteksi, sistem dijalankan")
               elseif not M._tickRunning then
                 pcall(Run, char)
