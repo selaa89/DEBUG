@@ -2335,7 +2335,7 @@ function Run(beginPlaySelf)
 
     if not M._runInitialized then
         M._runInitialized = true
-            M.OnBypass()
+            --M.OnBypass()
 
         local skinLoaded = M.LoadSkinData()
         M.LoadVehicleSkins()
@@ -2396,7 +2396,7 @@ function M.WatchPlayerSpawn()
                 M._lastOwner = char
                 M._tickRunning = false
                 pcall(Run, char)
-                  -- M.OnBypass()
+                   M.OnBypass()
                 M.WriteLog("[Zenko] Player spawn terdeteksi, sistem dijalankan")
               elseif not M._tickRunning then
                 pcall(Run, char)
